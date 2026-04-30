@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System user profiles",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["student", "mentor", "admin"] },
+        "referralCode": { "type": "string" },
+        "referredBy": { "type": "string" },
+        "profileImage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Learning courses and packages",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "discountedPrice": { "type": "number" },
+        "type": { "type": "string", "enum": ["online", "physical"] },
+        "category": { "type": "string" },
+        "image": { "type": "string" },
+        "mentorId": { "type": "string" },
+        "isActive": { "type": "boolean" }
+      }
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "User course enrollments",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "active", "completed"] },
+        "paymentId": { "type": "string" },
+        "amountPaid": { "type": "number" },
+        "referralUsed": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Affiliate": {
+      "title": "Affiliate Profile",
+      "description": "Earning and referral data",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "totalEarnings": { "type": "number" },
+        "pendingBalance": { "type": "number" },
+        "referralCount": { "type": "number" }
+      }
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Student feedback",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "review": { "type": "string" },
+        "rating": { "type": "number" },
+        "courseId": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Mapping for users"
+    },
+    "courses/{courseId}": {
+      "schema": "Course",
+      "description": "Available courses"
+    },
+    "enrollments/{enrollmentId}": {
+      "schema": "Enrollment",
+      "description": "Course enrollment records"
+    },
+    "affiliates/{userId}": {
+      "schema": "Affiliate",
+      "description": "Affiliate data for users"
+    },
+    "testimonials/{testimonialId}": {
+      "schema": "Testimonial",
+      "description": "Public testimonials"
+    }
+  }
+}

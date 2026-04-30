@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Role check - Requires a 'admins' collection or a field in users.
+    // For this app, let's assume admins are defined in a separate collection.
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'role']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.email == request.auth.token.email &&
+             data.role in ['student', 'mentor', 'admin'];
+    }
+
+    function isValidCourse(data) {
+      return data.title is string && data.title.size() > 0 &&
+             data.price is number && data.price >= 0;
+    }
+
+    function isValidEnrollment(data) {
+      return data.userId == request.auth.uid &&
+             data.courseId is string &&
+             data.status in ['pending', 'active', 'completed'];
+    }
+
+    // --- Collections ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && (
+        // Only allow updating specific fields
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'profileImage'])
+      );
+    }
+
+    match /courses/{courseId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow get: if isOwner(existing().userId) || isAdmin();
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if isSignedIn() && isValidEnrollment(incoming()) && exists(/databases/$(database)/documents/courses/$(incoming().courseId));
+      allow update: if isAdmin(); // Only admin can update status or payment
+    }
+
+    match /affiliates/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if isAdmin(); // Only system/admin updates earnings
+    }
+
+    match /testimonials/{testimonialId} {
+      allow read: if true;
+      allow create: if isEmailVerified();
+      allow update, delete: if isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false; // Only manageable via console
+    }
+  }
+}
